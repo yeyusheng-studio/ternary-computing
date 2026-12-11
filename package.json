@@ -15,7 +15,8 @@
     "test:desk": "node test-all.mjs desk"
   },
   "devDependencies": {
-    "typescript": "^5.5.0"
+    "typescript": "^5.5.0",
+    "pngjs": "^7.0.0"
   },
   "license": "SEE LICENSE IN LICENSE",
   "private": false,
@@ -31,5 +32,8 @@
     "codec",
     "virtual-machine",
     "agent-memory"
-  ]
+  ],
+  "dependencies": {
+    "opentype.js": "^2.0.0"
+  }
 }
