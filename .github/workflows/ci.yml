@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [18.x, 20.x]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Install
+        run: npm ci || npm install
+
+      - name: Build (TypeScript)
+        run: npm run build
+
+      - name: Core verifications
+        run: node test-all.mjs core
+
+      - name: VM & runner verifications
+        run: node test-all.mjs vm
+
+      - name: Desk & memory verifications
+        run: node test-all.mjs desk
+
+      - name: Media verifications
+        run: node test-all.mjs media
+
+      - name: Summary
+        if: always()
+        run: echo "验证中的 KNOWN 项为设计上的反证（见 README），不计入失败。"

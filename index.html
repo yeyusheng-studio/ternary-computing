@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三进制模拟实验室 · Ternary Lab</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel2: #1c2333;
+    --border: #2d3646;
+    --text: #e6edf3;
+    --dim: #8b949e;
+    --accent: #7c6cf0;
+    --accent2: #4f8cff;
+    --green: #3fb950;
+    --red: #f85149;
+    --yellow: #d29922;
+    --trit-neg: #f85149;
+    --trit-zero: #8b949e;
+    --trit-pos: #3fb950;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+    min-height: 100vh;
+  }
+  header {
+    padding: 18px 28px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  header h1 {
+    font-size: 20px;
+    font-weight: 600;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  header .sub { color: var(--dim); font-size: 13px; }
+  /* 三进制象形符号品牌标识：囗日目口三（第40场定稿） */
+  .brand-symbols { display: flex; align-items: center; gap: 6px; }
+  .brand-symbols .bs {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 34px; height: 34px; padding: 0 6px;
+    border-radius: 8px; font-size: 18px; font-weight: 700;
+    background: var(--panel2); border: 1px solid var(--border);
+  }
+  .brand-symbols .bs0 { color: var(--trit-zero); }
+  .brand-symbols .bs1 { color: var(--trit-pos); }
+  .brand-symbols .bs2 { color: var(--trit-neg); }
+  .brand-symbols .bs3 {
+    color: #4f8cff; border-style: dashed; font-size: 14px;
+    background: rgba(79,140,255,.08); border-color: #4f8cff;
+  }
+  .wrap {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 16px;
+    padding: 20px 28px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card h2 {
+    font-size: 15px;
+    color: var(--accent2);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card h2 .tag {
+    font-size: 11px;
+    color: var(--dim);
+    background: var(--panel2);
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 400;
+  }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  input[type="text"], input[type="number"], select, textarea {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 14px;
+    font-family: "Consolas", "Courier New", monospace;
+    outline: none;
+  }
+  input[type="text"]:focus, input[type="number"]:focus, textarea:focus, select:focus {
+    border-color: var(--accent);
+  }
+  input[type="text"], input[type="number"] { width: 140px; }
+  button {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: opacity .2s;
+  }
+  button:hover { opacity: .85; }
+  button.ghost {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .out {
+    background: #0a0e14;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 14px;
+    min-height: 44px;
+    word-break: break-all;
+    line-height: 1.7;
+  }
+  .out .big { font-size: 22px; font-weight: 700; }
+  .dim { color: var(--dim); font-size: 12px; }
+  .trit { font-weight: 700; padding: 0 3px; }
+  .trit.t1 { color: var(--trit-pos); }
+  .trit.t0 { color: var(--trit-zero); }
+  .trit.tn { color: var(--trit-neg); }
+  .trt { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center;
+    border-radius: 6px; font-weight: 700; margin: 2px; font-size: 14px; }
+  .trt.t1 { background: rgba(63,185,80,.15); color: var(--trit-pos); border: 1px solid var(--trit-pos); }
+  .trt.t0 { background: rgba(139,148,158,.12); color: var(--trit-zero); border: 1px solid var(--border); }
+  .trt.tn { background: rgba(248,81,73,.15); color: var(--trit-neg); border: 1px solid var(--trit-neg); }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { padding: 6px 8px; border: 1px solid var(--border); text-align: center; }
+  th { background: var(--panel2); color: var(--dim); font-weight: 500; }
+  textarea { width: 100%; min-height: 150px; font-size: 13px; }
+  .vm-regs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .vm-reg { background: var(--panel2); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+  .vm-reg b { color: var(--accent2); }
+  .vm-reg .t { color: var(--green); }
+  .trace-box { max-height: 180px; overflow-y: auto; font-size: 12px; }
+  .trace-box div { padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,.04); color: var(--dim); }
+  .footer { padding: 10px 28px 20px; color: var(--dim); font-size: 12px; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: 11px;
+    background: var(--panel2); border: 1px solid var(--border); color: var(--dim); }
+  .badge.match { background: #0d2b16; border-color: #1f7a3d; color: #4ade80; }
+  .badge.approx { background: #2b210d; border-color: #7a5a1f; color: #fbbf24; }
+  .badge.mismatch { background: #2b0d0d; border-color: #7a1f1f; color: #f87171; }
+  .cand { display: inline-block; margin: 4px 6px 0 0; padding: 4px 10px; cursor: pointer;
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; font-size: 14px; }
+  .cand:hover { border-color: var(--accent); }
+  .lossy-link {
+    display: inline-block;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    text-decoration: none;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 500;
+    transition: opacity .2s;
+  }
+  .lossy-link:hover { opacity: .85; }
+  #vid-timeline .vid-tick { flex: 1; height: 14px; border-radius: 2px; background: #3fb950; opacity: .32; cursor: default; }
+  #vid-timeline .vid-tick.i { background: #4f8cff; }
+  #vid-timeline .vid-tick.cur { opacity: 1; outline: 2px solid var(--text); outline-offset: 1px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand-symbols" title="三进制象形符号：囗=0 日=1 目=2 口三=满">
+    <span class="bs bs0">囗</span><span class="bs bs1">日</span><span class="bs bs2">目</span><span class="bs bs3">口三</span>
+  </div>
+  <h1>三进制模拟实验室</h1>
+  <span class="sub">平衡三进制（-1/0/1）推演工具 · AI-SF-10</span>
+  <span class="badge">（机构信息已移除）专利 （专利号已移除） 背景</span>
+  <span class="badge" style="background:#1a2b16; border-color:#3fb950; color:#7ee787;" title="标题带 ⭐ 的卡片 = 本轮刚改动、需要你验收的内容">⭐ = 待验收内容</span>
+</header>
+
+<div class="wrap">
+
+  <!-- 进制转换 -->
+  <div class="card">
+    <h2>进制转换 <span class="tag">decimal ↔ balanced ternary</span></h2>
+    <div class="row">
+      <input type="number" id="dec-in" placeholder="十进制" value="10">
+      <button onclick="toTernary()">→ 三进制</button>
+      <input type="text" id="tri-in" placeholder="三进制(如 1T0)" value="101">
+      <button onclick="toDecimal()">→ 十进制</button>
+    </div>
+    <div class="out" id="conv-out">—</div>
+    <div class="row">
+      <button class="ghost" onclick="showTritRings()">演示取反</button>
+      <span class="dim">T = -1，逐位翻转即取负（无需补码）</span>
+    </div>
+  </div>
+
+  <!-- ALU 计算器 -->
+  <div class="card">
+    <h2>三进制 ALU <span class="tag">+ - × ÷ 及三值逻辑</span></h2>
+    <div class="row">
+      <input type="text" id="alu-a" placeholder="操作数 A (如 1T0)" value="1T0">
+      <select id="alu-op">
+        <option value="add">加 +</option>
+        <option value="sub">减 −</option>
+        <option value="mul">乘 ×</option>
+        <option value="div">除 ÷</option>
+        <option value="and">三值 AND</option>
+        <option value="or">三值 OR</option>
+        <option value="not">NOT（单操作数）</option>
+        <option value="cmp">比较</option>
+      </select>
+      <input type="text" id="alu-b" placeholder="操作数 B" value="T">
+      <button onclick="runAlu()">计算</button>
+    </div>
+    <div class="out" id="alu-out">—</div>
+  </div>
+
+  <!-- TC-2 三进制计算器 -->
+  <div class="card">
+    <h2>TC-2 三进制计算器 <span class="tag">真机连算 · 场式休眠</span></h2>
+    <p class="dim">表达式连算：原子四则全部由 TC-2 真机执行（程序库休眠外存→按运算码开机加载→机器码执行→IO 出结果），中间结果全程平衡三进制字；除法不整除自动切 TFF 浮点档。字面量：含 T = 平衡三进制（如 1TT=5），纯数字 = 十进制。</p>
+    <div class="row">
+      <input type="text" id="calc-expr" placeholder="如 5+3*4、(1TT+10)*2、9/2" value="5+3*4" style="flex:1;">
+      <button onclick="calcRun()">求值</button>
+    </div>
+    <div class="row" style="flex-wrap:wrap;gap:4px;">
+      <button class="ghost" onclick="calcKey('7')">7</button>
+      <button class="ghost" onclick="calcKey('8')">8</button>
+      <button class="ghost" onclick="calcKey('9')">9</button>
+      <button class="ghost" onclick="calcKey('/')">÷</button>
+      <button class="ghost" onclick="calcKey('4')">4</button>
+      <button class="ghost" onclick="calcKey('5')">5</button>
+      <button class="ghost" onclick="calcKey('6')">6</button>
+      <button class="ghost" onclick="calcKey('*')">×</button>
+      <button class="ghost" onclick="calcKey('1')">1</button>
+      <button class="ghost" onclick="calcKey('2')">2</button>
+      <button class="ghost" onclick="calcKey('3')">3</button>
+      <button class="ghost" onclick="calcKey('-')">−</button>
+      <button class="ghost" onclick="calcKey('0')">0</button>
+      <button class="ghost" onclick="calcKey('T')">T</button>
+      <button class="ghost" onclick="calcKey('(')">(</button>
+      <button class="ghost" onclick="calcKey(')')">)</button>
+      <button class="ghost" onclick="calcKey('+')">+</button>
+    </div>
+    <div class="out" id="calc-out">—</div>
+    <div class="dim" style="margin-top:8px;">历史：</div>
+    <div id="calc-hist" class="dim">—</div>
+  </div>
+
+  <!-- TFF 三进制浮点 -->
+  <div class="card">
+    <h2>TFF 三进制浮点 <span class="tag">mantissa × 3^exponent</span></h2>
+    <p class="dim">平衡三进制原生浮点：无符号位、无 bias、取反=逐位翻转。1/3 系列有限位精确（三进制干净），1/2 无限循环。为未来三态硬件准备的原生数制。</p>
+    <div class="row">
+      <input type="number" id="tff-a" placeholder="A" value="0.3333333333333333">
+      <select id="tff-op">
+        <option value="add">+</option>
+        <option value="sub">−</option>
+        <option value="mul">×</option>
+        <option value="div">÷</option>
+      </select>
+      <input type="number" id="tff-b" placeholder="B" value="0.5">
+      <select id="tff-frac">
+        <option value="8">8 trit</option>
+        <option value="12">12 trit</option>
+        <option value="16">16 trit</option>
+      </select>
+      <button onclick="tffRun()">计算</button>
+    </div>
+    <div class="row">
+      <button class="ghost" onclick="tffShowRoundtrip()">往返演示</button>
+      <button class="ghost" onclick="tffDemo()">干净分数演示</button>
+      <span class="dim">TFF：1/3=1.0×3^T 精确 · 1/2=1T.TTTT×3^T 有误差</span>
+    </div>
+    <div class="out" id="tff-out">—</div>
+  </div>
+
+  <!-- 三进制输入法 -->
+  <div class="card">
+    <h2>三进制输入法 <span class="tag">编码直输 + 三态候选</span></h2>
+    <p class="dim">用 trit 编码输入文字：ASCII 以 0 开头（6 trit），中文/符号以 1 开头（12 trit）。候选带三态标记（匹配/近似/不符）——三进制做二进制做不到的事。</p>
+    <div class="row">
+      <input type="text" id="ime-input" placeholder="输入 trit（0/1/2），如 000001=A" value="">
+      <button class="ghost" onclick="imeClear()">清空</button>
+      <button class="ghost" onclick="imeTypeExample()">输入 HELLO</button>
+    </div>
+    <div class="out" id="ime-preview">—</div>
+    <div class="out" id="ime-cands">—</div>
+    <div class="row">
+      <span class="dim">上屏：</span>
+      <input type="text" id="ime-out" readonly placeholder="（点候选上屏到这里）">
+    </div>
+  </div>
+
+  <!-- 三进制可视化 -->
+  <div class="card">
+    <h2>三进制可视化 <span class="tag">三态像素 · 三进制自己的视觉</span></h2>
+    <p class="dim">让 trit 以三进制的样子被看见：<span style="color:#22c55e">1=正/参与</span> · <span style="color:#ef4444">2=负/翻转</span> · <span style="color:#6b7280">0=不参与/暗</span>。输入 trit 流或文本自动编码。</p>
+    <div class="row">
+      <input type="text" id="vis-input" placeholder="输入 trit（0/1/2）或文本（自动编码），如 三进制" value="三进制">
+      <span class="dim" id="vis-stats"></span>
+    </div>
+    <canvas id="vis-canvas" style="margin-top:8px; border:1px solid var(--border); border-radius:8px;"></canvas>
+  </div>
+
+  <!-- 27 种一元函数 -->
+  <div class="card">
+    <h2>27 种单变量函数 <span class="tag">（机构信息已移除）专利核心</span></h2>
+    <p class="dim">三值逻辑的一元函数共 3³ = 27 种。（机构信息已移除）专利用这 27 种函数简化电路结构、减少晶体管。</p>
+    <div id="funcs-27" class="out" style="font-size:12px; max-height:200px; overflow-y:auto;"></div>
+  </div>
+
+  <!-- 真值表 -->
+  <div class="card">
+    <h2>三值逻辑真值表 <span class="tag">Kleene K3</span></h2>
+    <div class="row" style="margin-bottom:6px;">
+      <select id="tt-select">
+        <option value="and">AND（取较小）</option>
+        <option value="or">OR（取较大）</option>
+        <option value="not">NOT（取反）</option>
+      </select>
+    </div>
+    <div id="tt-table"></div>
+  </div>
+
+  <!-- 三态场 -->
+  <div class="card" style="grid-column: 1 / -1;">
+    <h2>三态场 <span class="tag">记忆↔推理↔学习一体</span></h2>
+    <p class="dim">灵魂定义：记忆是权重分布，推理是信号在分布上流动，每次推理反哺记忆。0=不参与（镜子），±1=内容。实验证实：容量 2 倍于二进制、增量学习天然、记忆永存。</p>
+    <div class="row">
+      <button onclick="tfInit()">初始化</button>
+      <button onclick="tfLearn()">学习一个模式</button>
+      <button onclick="tfRecall()">联想（残缺输入）</button>
+      <button onclick="tfReinforce()">反哺（写回）</button>
+      <button onclick="tfReset()">重置</button>
+    </div>
+    <div class="row" style="align-items:start;">
+      <div style="flex:1;">
+        <div class="dim" style="margin-bottom:4px;">权重矩阵（1=绿 T=红 0=暗）</div>
+        <canvas id="tf-canvas" width="300" height="300" style="background:#0a0e14;border:1px solid var(--border);border-radius:8px;"></canvas>
+      </div>
+      <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+        <div class="out" id="tf-status">就绪——点击"初始化"开始</div>
+        <div class="out" id="tf-pattern" style="font-size:12px; word-break:break-all; max-height:120px; overflow-y:auto;"></div>
+        <div class="dim" id="tf-log" style="font-size:12px; max-height:120px; overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 虚拟机 -->
+  <div class="card" style="grid-column: 1 / -1;">
+    <h2>三进制虚拟机 <span class="tag">Ternary VM</span></h2>
+    <p class="dim">极简平衡三进制指令集：LOAD / ADD / SUB / MUL / STORE / CMP / JMP / JZ / JN / HALT。寄存器值为十进制，展示为三进制串。</p>
+    <div class="row">
+      <button onclick="vmLoadDefault()">载入示例（阶乘）</button>
+      <button onclick="vmStep()">单步</button>
+      <button onclick="vmRun()">运行</button>
+      <button onclick="vmReset()">重置</button>
+    </div>
+    <div class="row" style="align-items:start;">
+      <textarea id="vm-program">; 示例：计算 R0 的阶乘，结果存入 R2
+LOAD R0, 5
+LOAD R1, 1
+LOAD R2, 1
+loop:
+MUL R2, R0
+SUB R0, 1
+JZ  R0, done
+JMP loop
+done:
+HALT</textarea>
+      <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+        <div class="vm-regs" id="vm-regs"></div>
+        <div class="out" id="vm-status">就绪</div>
+        <div class="trace-box" id="vm-trace"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 程序库 + REPL -->
+  <div class="card" style="grid-column: 1 / -1;">
+    <h2>三进制程序库 & 交互编程 <span class="tag">真三进制运行</span></h2>
+    <p class="dim">这些程序在真三进制 VM 上运行（负进位加法/乘法表/长除法，全程三进制规则，不碰 JS 算术）。选一个载入，或自己写程序。</p>
+    <div class="row">
+      <select id="prog-select">
+        <option value="abs">绝对值 abs</option>
+        <option value="pow">幂 pow (R0^R1)</option>
+        <option value="mod">取模 mod (R0%R1)</option>
+        <option value="gcd">最大公约数 gcd</option>
+        <option value="fib">斐波那契 fib(n)</option>
+      </select>
+      <button onclick="progLoad()">载入程序</button>
+      <button onclick="progRun()">运行（真三进制）</button>
+      <button onclick="progStep()">单步</button>
+      <button onclick="progReset()">重置</button>
+    </div>
+    <div class="row" style="align-items:start;">
+      <textarea id="prog-editor" style="flex:1; min-height:180px;">; 在这里写三进制程序（指令：LOAD/MOV/ADD/SUB/MUL/DIV/CMP/JMP/JZ/JN/JP/NEG/HALT）
+; 也可点上方"载入程序"加载示例
+LOAD R0, 10
+LOAD R1, 3
+DIV R0, R1
+HALT</textarea>
+      <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+        <div class="vm-regs" id="prog-regs"></div>
+        <div class="out" id="prog-status">就绪</div>
+        <div class="trace-box" id="prog-trace"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 原生三进制照片 -->
+  <div class="card">
+    <h2>三进制照片 <span class="tag">原生存储 · .tphoto 格式</span></h2>
+    <p class="dim">像素值本身就是三进制数：RGB(0..255)→平衡三进制(6 trit/通道)→存进三态内存 / 导出为 .tphoto 文件。全程三进制，不碰二进制文件格式。</p>
+    <div class="row">
+      <label class="ghost" style="cursor:pointer;">选择真实照片<input type="file" id="photo-file" accept="image/*" style="display:none;" onchange="photoOpen()"></label>
+      <button class="ghost" onclick="photoExport()">⬇ 导出 .tphoto</button>
+      <label class="ghost" style="cursor:pointer;">导入 .tphoto<input type="file" id="photo-import" accept=".tphoto,.txt" style="display:none;" onchange="photoImport()"></label>
+    </div>
+    <p class="dim">真实大照片全尺寸保留（导出 .tphoto 不限内存）；三态内存（TC-1，3⁵=243 字）演示缩放存 ≤121 像素。</p>
+    <div class="out" id="photo-status">—</div>
+    <div class="row" style="align-items:start;">
+      <div><div class="dim" style="margin-bottom:4px;">原图（缩放）</div><canvas id="photo-orig" width="120" height="120" style="border:1px solid var(--border); border-radius:8px; background:#0a0e14; image-rendering:pixelated;"></canvas></div>
+      <div><div class="dim" style="margin-bottom:4px;">三进制形态图（每像素=8×8三态块）</div><canvas id="photo-trit-form" width="200" height="200" style="border:1px solid var(--border); border-radius:8px; background:#0a0e14;"></canvas></div>
+      <div><div class="dim" style="margin-bottom:4px;">恢复（round-trip）</div><canvas id="photo-restored" width="120" height="120" style="border:1px solid var(--border); border-radius:8px; background:#0a0e14; image-rendering:pixelated;"></canvas></div>
+      <div><div class="dim" style="margin-bottom:4px;">三态内存占用（绿=已写）</div><canvas id="photo-mem" width="162" height="162" style="border:1px solid var(--border); border-radius:8px; background:#0a0e14;"></canvas></div>
+    </div>
+  </div>
+
+  <!-- 有损压缩实验室入口 -->
+  <div class="card">
+    <h2>有损压缩实验室 <span class="tag">lossy-demo.html</span></h2>
+    <p class="dim">量化滑杆 · RGB/YUV 切换 · 渐进传输预览 · 差异图 · 率失真对比。独立实验页，主界面一键直达。</p>
+    <div class="row">
+      <a class="lossy-link" href="./lossy-demo.html">打开有损压缩实验室 →</a>
+    </div>
+  </div>
+
+  <!-- 无损压缩实验室入口 -->
+  <div class="card">
+    <h2>无损压缩实验室 <span class="tag">lossless-demo.html</span></h2>
+    <p class="dim">三进制无损压缩：LZ77 路径 / 纯预测自适应+算术 / 自动决策（.tphoto-auto）。真实照片追平 PNG，合成图 0.46× 反超。</p>
+    <div class="row">
+      <a class="lossy-link" href="./lossless-demo.html">打开无损压缩实验室 →</a>
+    </div>
+  </div>
+
+  <!-- 三进制电脑架构图 + 路线图入口 -->
+  <div class="card">
+    <h2>三进制电脑架构图 <span class="tag">architecture-map.html</span></h2>
+    <p class="dim">自底向上全景：宪法层 → 数值 → 存储 → 执行 → 汇编 → 程序 → 模型 → 压缩，每层真实模块 + 验证状态；含路线图（已完成→当前→下一步→远期，标出缺口）。</p>
+    <div class="row">
+      <a class="lossy-link" href="./architecture-map.html">打开架构图与路线图 →</a>
+    </div>
+  </div>
+
+  <!-- 三态场图像联想 -->
+  <div class="card">
+    <h2>图像联想 <span class="tag">残缺补全 · 0=透明</span></h2>
+    <p class="dim">三态场从文字扩展到图像：学一张三态图（0=暗/透明，1=绿，T=红），擦掉一半，联想补全。被擦的格子恢复，无关区域保持透明。</p>
+    <div class="row">
+      <button onclick="imageNew()">新图（学+擦）</button>
+      <button onclick="imageRecall()">联想补全</button>
+      <span class="dim" id="image-title">—</span>
+    </div>
+    <div class="row" style="align-items:start;">
+      <div><div class="dim" style="margin-bottom:4px;">原图</div><canvas id="image-orig" width="240" height="240" style="border:1px solid var(--border); border-radius:8px; background:#0a0e14;"></canvas></div>
+      <div><div class="dim" style="margin-bottom:4px;">残缺（擦一半）</div><canvas id="image-damaged" width="240" height="240" style="border:1px solid var(--border); border-radius:8px; background:#0a0e14;"></canvas></div>
+      <div><div class="dim" style="margin-bottom:4px;">联想恢复</div><canvas id="image-result-canvas" width="240" height="240" style="border:1px solid var(--border); border-radius:8px; background:#0a0e14;"></canvas></div>
+    </div>
+    <div class="out" id="image-result" style="min-height:36px;">点「联想补全」看恢复</div>
+  </div>
+
+  <!-- 猜数字 AI · 三向收敛 -->
+  <div class="card">
+    <h2>猜数字 AI <span class="tag">三分搜索 · 1.585 bit/步</span></h2>
+    <p class="dim">TC-1 自己猜：每次 CMP 三态反馈排除 2/3 区间。对比二分（二进制，排除 1/2）。同样范围，三进制更少步数找中——信息密度优势看得见。</p>
+    <div class="row">
+      <span class="dim">秘密数（-40..40）</span>
+      <input type="number" id="search-secret" value="13" style="width:80px;">
+      <button onclick="searchRun()">让 TC-1 猜</button>
+    </div>
+    <div class="out" id="search-status">—</div>
+    <div class="row" style="align-items:start;">
+      <div id="search-table" style="flex:1;"></div>
+      <div>
+        <div class="dim" style="margin-bottom:4px;">区间收敛（红=秘密数，绿=分点）</div>
+        <canvas id="search-canvas" width="220" height="160" style="border:1px solid var(--border); border-radius:8px; background:#0a0e14;"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- 猜数字（TC-1 真实应用） -->
+  <div class="card" style="grid-column: 1 / -1;">
+    <h2>猜数字 <span class="tag">TC-1 真实应用 · CMP 三向反馈</span></h2>
+    <p class="dim">跑在真三进制 VM 上：秘密数存内存，你猜的数也存内存，CMP 一次比较给三态反馈（太大=1 / 太小=T / 猜中=0）——三进制自己的猜数字。</p>
+    <div class="row">
+      <input type="number" id="guess-input" placeholder="猜一个数" style="width:100px;">
+      <button onclick="guessRun()">猜！</button>
+      <button class="ghost" onclick="guessNew()">新秘密数</button>
+    </div>
+    <div class="out" id="guess-status">—</div>
+    <div class="out" id="guess-feedback" style="min-height:36px; font-size:18px;">—</div>
+    <div class="out" id="guess-history" style="max-height:120px; overflow-y:auto; font-size:12px;"></div>
+  </div>
+
+  <!-- 三态场原生模型 -->
+  <div class="card" style="grid-column: 1 / -1;">
+    <h2>三态场原生模型 <span class="tag">记忆=注意力 · 非 Transformer</span></h2>
+    <p class="dim">路线 3：不翻译 Transformer——用三态场当引擎。记忆=权重分布，联想=信号流动（无 Q/K/V），输出 Kleene 三值判定（匹配/近似/不符）。0=不参与：噪声位不污染联想。</p>
+    <div class="row">
+      <input type="text" id="model-input" placeholder="单词（≤5 字符）如 HELLO" style="width:220px;">
+      <button onclick="modelLearn()">学习</button>
+      <button onclick="modelRecall()">联想</button>
+      <button onclick="modelGenerate()">续写</button>
+      <button class="ghost" onclick="modelReset()">重置</button>
+    </div>
+    <div class="row">
+      <div id="model-memories" style="flex:1;"></div>
+      <div id="model-verdict"></div>
+    </div>
+    <div class="out" id="model-status">就绪</div>
+    <div class="out" id="model-assoc" style="min-height:36px;">—</div>
+    <div class="dim" id="model-canvas-title" style="margin-top:6px;"></div>
+    <canvas id="model-canvas" width="260" height="260" style="border:1px solid var(--border); border-radius:8px; background:#0a0e14;"></canvas>
+  </div>
+
+  <!-- TC-1 三进制一号机 -->
+  <div class="card" style="grid-column: 1 / -1;">
+    <h2>三进制一号机 TC-1 <span class="tag">存储层 · 三进制自己的机</span></h2>
+    <p class="dim">内存 3⁴ = 81 字，平衡三进制地址 <b>-40..40</b>（0 在正中）。单元初始为<b>「空」EMPTY</b> 而不是 0——二进制内存分不清"数值 0"和"没写过"，三进制能。读空内存得 0，所以程序可用 0 作终止符。</p>
+    <div class="row">
+      <button onclick="tcLoadDefault()">示例：找最大值</button>
+      <button onclick="tcLoadExpr()">示例：表达式 (1+2)×3-4</button>
+      <button onclick="tcLoadFact()">示例：递归阶乘 5!</button>
+      <button onclick="tcLoadAsm()">示例：宏</button>
+      <button onclick="tcLoadTable()">示例：三态分发</button>
+      <button onclick="tcLoadFsm()">示例：三态 FSM</button>
+      <button onclick="tcLoadMem()">示例：记忆外设</button>
+      <button onclick="tcAsm()">汇编展开</button>
+      <button onclick="tcRun()">运行</button>
+      <button onclick="tcStep()">单步</button>
+      <button onclick="tcReset()">重置</button>
+      <span class="dim">测试数</span>
+      <input type="number" id="tc-test" placeholder="测试数" value="5" style="width:70px;">
+    </div>
+    <div class="dim" style="margin-top:2px;">指令：LOAD/STORE [addr] / PUSH/POP / CALL/RET / JMPR / TESTE。汇编器：.def 常量 / .macro 宏（$参数）/ .label 行号。栈向负地址生长，0=栈底哨兵；参数 R0、返回值 R0。</div>
+    <div class="row">
+      <span class="dim">程序名</span>
+      <input type="text" id="tc-save-name" placeholder="程序名" style="width:110px;">
+      <button class="ghost" onclick="tcSave()">保存到浏览器</button>
+      <button class="ghost" onclick="tcExport()">导出 .tn 文件</button>
+      <label class="ghost" style="cursor:pointer;">导入 .tn 文件<input type="file" id="tc-import" accept=".tn,.txt" style="display:none;" onchange="tcImport()"></label>
+      <span class="dim">程序库：</span>
+      <select id="tc-lib" style="width:120px;"></select>
+      <button class="ghost" onclick="tcLoadSaved()">载入</button>
+      <button class="ghost" onclick="tcDeleteSaved()">删除</button>
+    </div>
+    <div class="out" id="tc-asm-out" style="display:none; max-height:160px; overflow-y:auto; font-size:12px;"></div>
+    <div class="row" style="align-items:start;">
+      <textarea id="tc-program" style="flex:1; min-height:220px;"></textarea>
+      <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+        <div class="vm-regs" id="tc-regs"></div>
+        <div class="out" id="tc-status">就绪</div>
+        <div class="trace-box" id="tc-trace"></div>
+      </div>
+    </div>
+    <div class="row" style="align-items:start;">
+      <div>
+        <div class="dim" id="tc-stats" style="margin-bottom:6px;"></div>
+        <canvas id="tc-mem" width="360" height="360" style="border:1px solid var(--border); border-radius:8px; background:#0a0e14;"></canvas>
+      </div>
+      <div class="out" id="tc-hover" style="flex:1; min-height:140px;">
+        <span class="dim">悬停内存格查看内容。紫色点 = 地址 0（正中）。</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TC-2 统一池计算机 -->
+  <div class="card" style="grid-column: 1 / -1;">
+    <h2>TC-2 统一池计算机 <span class="tag">verify147 整机 · 文件化自举 · 中文开机画面</span></h2>
+    <p class="dim">一个 729 字的统一三态存储池 = CPU 内存 + 磁盘（TC-FS 文件系统）+ 显存 + 任务控制块。点「重新加电」：BIOS 按 inode 从文件系统引导 BOOT2 → 装配内核 → 内核写开机文本 → 字符发生器程序（CHARGEN.TBC）把「三进制 / 计算机」渲染上显存 → 计算程序（CALC.TBC）算出 5+3=8。所有程序都是文件，没有"外存搬运"。</p>
+    <div class="row">
+      <button id="tc2-boot-btn" onclick="tc2Boot()">⏻ 重新加电</button>
+      <button onclick="tc2Pause()">⏸ 暂停</button>
+      <button onclick="tc2Step(1)">单步 ×1</button>
+      <button onclick="tc2Step(10)">单步 ×10</button>
+      <button onclick="tc2Step(100)">单步 ×100</button>
+      <button onclick="tc2Cont()">▶ 跑完</button>
+      <input type="number" id="tc2-bp" placeholder="断点 PC" style="width:84px;">
+      <button onclick="tc2BpSet()">设断点</button>
+      <button onclick="tc2BpClear()">清断点</button>
+      <span class="dim" id="tc2-status">—</span>
+    </div>
+    <div class="row" style="align-items:start;">
+      <div style="flex:1.2; min-width:420px;">
+        <div class="dim" style="margin-bottom:4px;">显存画面（18 行 × 81 像素 · 三态像素）</div>
+        <canvas id="tc2-screen" width="729" height="162" style="border:1px solid var(--border); border-radius:8px; background:#0d1117; max-width:100%;"></canvas>
+        <div id="tc2-log" class="dim" style="margin:8px 0 2px; font-size:12px; line-height:1.7; min-height:76px; font-family:Consolas,monospace;"></div>
+      </div>
+      <div style="flex:1; min-width:300px;">
+        <div class="dim" style="margin-bottom:4px;">CPU / 任务现场（时间片轮转 · 单 CPU）</div>
+        <div id="tc2-cpu" style="font-size:13px;"></div>
+        <div class="dim" style="margin:8px 0 4px;">最近 20 条指令轨迹</div>
+        <div id="tc2-trace" class="dim" style="font-size:12px; line-height:1.55; max-height:170px; overflow-y:auto; font-family:Consolas,monospace; background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:8px;"></div>
+      </div>
+    </div>
+    <div class="dim" style="margin:10px 0 4px;">统一池 729 字区块地图（每格 = 1 字，按区块着色；左上 = 地址 0；悬停查看格子）：</div>
+    <canvas id="tc2-map" width="648" height="72" style="border:1px solid var(--border); border-radius:8px; background:#0d1117; cursor:crosshair;"></canvas>
+    <div id="tc2-hover" class="dim" style="margin:4px 0; font-size:12px; font-family:Consolas,monospace; min-height:16px;"></div>
+    <div id="tc2-legend" class="dim" style="margin:4px 0 8px; font-size:12px; line-height:1.8;"></div>
+    <div id="tc2-files"></div>
+    <div id="tc2-info" class="dim" style="margin-top:6px;"></div>
+  </div>
+
+  <!-- TC-2 打字机（verify158/159） -->
+  <div class="card" style="grid-column: 1 / -1;">
+    <h2>TC-2 打字机 · 1080P 显示器 <span class="tag">多行字符屏（3 行 × 9 列）· PIO → FS → CHARGEN</span></h2>
+    <p class="dim">打进什么屏上出什么：点字形按钮打字（最多 27 格 = 3 行 × 9 列，自动换行）。每字经 PIO 端口注入 → READER 机器码经系统调用（op2 追加写）落盘 IN-LOG.DAT → CHARGEN 字符发生器零拷贝直读文件块渲染到显存——屏幕是一台内部 1920×1080 的监视器，三行字形格排满整宽，CRT 扫描线 + 光标闪烁。满 27 格后点「结束输入」：终止符 → READER 终态 → 内核置打完旗标 → CHARGEN 末屏自退 → HALT。</p>
+    <div class="row">
+      <button id="tw-boot" onclick="twBoot()">⏻ 加电</button>
+      <button id="tw-end" onclick="twEnd()" disabled>⌨ 结束输入</button>
+      <span class="dim" id="tw-status">—</span>
+    </div>
+    <div class="row" style="flex-wrap:wrap; gap:6px;">
+      <span class="dim" style="align-self:center;">字形：</span>
+      <span id="tw-chars"></span>
+      <button id="tw-space" onclick="twChar(0)">␣ 空格</button>
+      <span class="dim" id="tw-text" style="align-self:center; font-size:24px; letter-spacing:4px;"></span>
+    </div>
+    <div class="dim" style="margin:10px 0 4px;">TC-2 显示器 · 1920×1080（显存 243 格 = 3 行 × 9 列字形 × 9 行三态像素）</div>
+    <canvas id="tw-1080" width="1920" height="1080" style="width:100%; border:1px solid var(--border); border-radius:10px; background:#05080c; display:block;"></canvas>
+    <div class="row" style="align-items:start; margin-top:8px;">
+      <div style="flex:1; min-width:280px;">
+        <div class="dim" style="margin-bottom:4px;">输入路径现场</div>
+        <div id="tw-info" style="font-size:13px;"></div>
+      </div>
+      <div style="flex:1; min-width:280px;">
+        <div class="dim" style="margin-bottom:4px;">日志</div>
+        <div id="tw-log" class="dim" style="font-size:12px; line-height:1.7; font-family:Consolas,monospace; min-height:48px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TC-2 真栅格显示（ISA FAR 加宽寻址） -->
+  <div class="card" style="grid-column: 1 / -1;">
+    <h2>TC-2 真栅格显示 · 1080P <span class="tag">ISA FAR 加宽寻址 · 486×270 三态像素 → 1920×1080</span></h2>
+    <p class="dim">这次不是字符屏，是**真栅格显存**——池扩到 3¹²=531,441 字，栅格 FB（486×270 个三态像素 = 14,580 字）放在远超 9-trit 直接寻址的远地址。**ISA 新增 FAR 寻址模式**（基址寄存器 + 偏移，8086 分段式）：机器码测试卡程序用 14,580 条 FAR 写把三色测试卡（绿/红/暗横带 + 边框）画进远显存。面板按真实像素渲染：每个 trit = 1 像素，1=绿 / T=红 / 0=暗，×4 上采样填满 1920×1080。</p>
+    <div class="row">
+      <button onclick="rasBoot()">⏻ 加电（机器画测试卡）</button>
+      <button onclick="rasAnim()">▶ 弹球动画</button>
+      <button onclick="rasStop()">⏸ 停动画</button>
+      <button onclick="rasDemo()">🖼 内置渐变图（三态抖动）</button>
+      <button onclick="rasPhoto()">📷 测试照片（三态抖动）</button>
+      <button onclick="rasRgb27()">🎨 测试照片（RGB27 彩色）</button>
+      <button onclick="ras1080()">📺 1080p 机器测试卡（~14s）</button>
+      <button onclick="rasPhoto1080()">🖥 测试照片（1080p 子像素）</button>
+      <button onclick="ras1080rgb()">📺 1080p RGB27 机器标记</button>
+      <button onclick="rasPhoto1080rgb()">🖥 测试照片（1080p RGB27 彩色）</button>
+      <label class="ghost" style="cursor:pointer;">上传图片（抖动）<input type="file" accept="image/*" style="display:none;" onchange="rasFile(event)"></label>
+      <span class="dim" id="ras-status">—</span>
+    </div>
+    <div class="dim" style="margin:10px 0 4px;">TC-2 真栅格显存 · 1920×1080（486×270 三态像素 × 4 上采样）</div>
+    <canvas id="ras-1080" width="1920" height="1080" style="width:100%; border:1px solid var(--border); border-radius:10px; background:#0d1117; display:block;"></canvas>
+  </div>
+
+  <!-- TC-2 三态视频（verify171） -->
+  <div class="card" style="grid-column: 1 / -1;">
+    <h2>TC-2 三态视频 · I/P 帧 + 运动补偿 <span class="tag">二进制视频骨架的三态版 · 码流驻池</span></h2>
+    <p class="dim">二进制视频不逐帧存：<b>I 帧</b>是关键帧，<b>P 帧</b>只传和上一帧不同的 8×8 块——没变的块直接跳过（P_Skip），移动的块只传<b>运动矢量 (dx, dy)</b>，剩下的做 RLE。这里把同一套结构搬进三态池：486×270 RGB27（27³ 色），I 帧整帧 RLE、P 帧跳过/运动/块内 RLE。码流整体驻 3¹⁴ 池（@100000），播放时解码帧写进池内帧缓冲（@400000）再读回上屏。演示为 36 帧 24fps 循环动画：静态色带背景 + 弹跳圆 + 横向移动方块。</p>
+    <div class="row">
+      <button id="vid-play" onclick="vidPlay()">▶ 编码并播放</button>
+      <button id="vid-stop" onclick="vidStop()">⏸ 暂停</button>
+      <button onclick="vidReplay()">⏮ 重播</button>
+      <button onclick="vidStep()">⏭ 逐帧</button>
+      <span class="dim" id="vid-status">—</span>
+    </div>
+    <div class="dim" style="margin:8px 0 4px; font-family:Consolas,monospace; font-size:12px;" id="vid-summary">—</div>
+    <div class="dim" style="margin:6px 0 2px; font-size:12px;">GOP 时间轴（蓝 = I 关键帧，绿 = P 预测帧，白框 = 当前帧）</div>
+    <div id="vid-timeline" style="display:flex; gap:2px; margin:4px 0 8px;"></div>
+    <div class="dim" style="margin:6px 0 4px;" id="vid-now">—</div>
+    <canvas id="vid-screen" width="972" height="540" style="width:100%; max-width:972px; border:1px solid var(--border); border-radius:10px; background:#0d1117; display:block; image-rendering:pixelated;"></canvas>
+  </div>
+
+  <!-- TC-2 三态视频 1080p（verify172） -->
+  <div class="card" style="grid-column: 1 / -1;">
+    <h2>TC-2 三态视频 · 1080p <span class="tag">行级帧内预测 + 16×16 脏块 · 24fps</span></h2>
+    <p class="dim">真 1920×1080 RGB27（27³ 色），不是放大。两处针对 1080p 的优化：① <b>I 帧行级预测</b>——本行和上一行完全相同就只写一个 <code>A</code>（copy above），静态背景的 I 帧从 200 万格压到 6,472 格；② <b>P 帧脏块</b>——16×16 块没变就跳过，解码和上屏只处理变化的 183~275 块（全帧 8,160 块），不再每帧全量刷 200 万像素。码流驻 3¹⁴ 池；1080p 解码帧缓冲用 4MB Int16（宿主内存）——把 200 万格写成模拟器字符串会爆内存，这是字符串存储表示层的边界，不是三态硬件的边界。循环播放复用缓存关键帧，不再重解码 I 帧。</p>
+    <div class="row">
+      <button id="v1080-play" onclick="v1080Play()">▶ 编码并播放</button>
+      <button onclick="v1080Stop()">⏸ 暂停</button>
+      <button onclick="v1080Replay()">⏮ 重播</button>
+      <button onclick="v1080Step()">⏭ 逐帧</button>
+      <label class="dim" style="cursor:pointer;"><input type="checkbox" id="v1080-dirty"> 显示脏块</label>
+      <span class="dim" id="v1080-status">—</span>
+    </div>
+    <div class="dim" style="margin:8px 0 4px; font-family:Consolas,monospace; font-size:12px;" id="v1080-summary">—</div>
+    <div class="dim" style="margin:6px 0 2px; font-size:12px;">GOP 时间轴（蓝 = I 关键帧，绿 = P 预测帧，白框 = 当前帧）</div>
+    <div id="v1080-timeline" style="display:flex; gap:2px; margin:4px 0 8px;"></div>
+    <div class="dim" style="margin:6px 0 2px;" id="v1080-now">—</div>
+    <div class="dim" style="margin:2px 0 6px; font-family:Consolas,monospace; font-size:12px;" id="v1080-detail">—</div>
+    <canvas id="v1080-screen" width="1920" height="1080" style="width:100%; max-width:1920px; border:1px solid var(--border); border-radius:10px; background:#0d1117; display:block;"></canvas>
+  </div>
+
+  <!-- TC-2 池内播放器（verify175） -->
+  <div class="card" style="grid-column: 1 / -1;">
+    <h2>TC-2 池内播放器 · PoolScheduler + TCV3 <span class="tag">码流 + 帧缓冲同池 · 零拷贝槽交换</span></h2>
+    <p class="dim">统一池调度器和视频解码器接在一起：3¹⁴ 池上同时驻留 <b>内核 + DISPLAY 双槽（704×1024 RGB27 各 720,896 格，钉住）+ TCV3 Q2 码流</b>。解码用 <code>nextIntoCells</code> 直接写 DISPLAY 槽——前一帧从另一槽读、当前帧写入另一槽，<b>零拷贝交换</b>；每帧过调度器带宽 QoS（显示保底 / 解码预算）。解码后的帧预渲染缓存，播放时按帧换槽显示。</p>
+    <div class="row">
+      <button onclick="tv3Play()">▶ 编码并播放</button>
+      <button onclick="tv3Stop()">⏸ 暂停</button>
+      <button onclick="tv3Replay()">⏮ 重播</button>
+      <button onclick="tv3Step()">⏭ 逐帧</button>
+      <span class="dim" id="tv3-status">—</span>
+    </div>
+    <div class="dim" style="margin:8px 0 4px; font-family:Consolas,monospace; font-size:12px;" id="tv3-summary">—</div>
+    <div class="dim" style="margin:6px 0 2px; font-size:12px;">GOP 时间轴（蓝 = I 关键帧，绿 = P 预测帧，白框 = 当前帧）</div>
+    <div id="tv3-timeline" style="display:flex; gap:2px; margin:4px 0 8px;"></div>
+    <div class="dim" style="margin:6px 0 2px;" id="tv3-now">—</div>
+    <div class="dim" style="margin:2px 0 6px; font-family:Consolas,monospace; font-size:12px;" id="tv3-detail">—</div>
+    <canvas id="tv3-screen" width="704" height="1024" style="width:100%; max-width:704px; border:1px solid var(--border); border-radius:10px; background:#0d1117; display:block;"></canvas>
+  </div>
+
+  <!-- TC-2 A/V 媒体播放器 -->
+  <div class="card" style="grid-column: 1 / -1;">
+    <h2>⭐ TC-2 媒体播放器 · A/V 同池 <span class="tag">待测试 · 双源（真实 1.5s / 合成 3s）· TCV4 算术编码</span></h2>
+    <p class="dim">3¹⁴ 紧凑池上：码流由 <b>gen-real-demo.mjs / gen-av-demo.mjs 预生成</b>（像真实设备播放磁盘媒体，不每次开机重编码）——视频 <b>TCV4</b>（CACM87 自适应算术编码，RGB27 无损；真实样例 17.3×、合成演示 305.3×）+ 音频 <b>AT2</b>（DPCM + 算术编码；真实 1.45×、合成旋律 1.68×），fetch → MediaFS 存入 → load 读回（校验和）→ Shell 命令控制播放。视频用数值快路径解码直写 DISPLAY 槽 → 值→RGB 查表上屏；音频解码 → Web Audio 出声并随画面循环。PoolScheduler QoS 仲裁显示/解码/音频三客户端。</p>
+    <div class="row">
+      <button onclick="avpPlay()">▶ 加载并播放</button>
+      <button onclick="avpPlayReal()" style="background:#238636; border-color:#2ea043;">⭐ 🎬 真实视频(样例)</button>
+      <button onclick="avpPlaySynth()">🎨 合成演示</button>
+      <button onclick="avpToggleDither()" id="avp-dither" title="RGB27 每通道只有 27 级，平滑渐变会有层纹；抖动在显示端把硬台阶打散成细密噪点（池内数据仍是无损 RGB27）">🔅 抖动：开</button>
+      <button onclick="avpStop()">⏸ 暂停</button>
+      <button onclick="avpReplay()">⏮ 重播</button>
+      <span class="dim" id="avp-status">—</span>
+    </div>
+    <div class="dim" style="margin:8px 0 4px; font-family:Consolas,monospace; font-size:12px;" id="avp-summary">—</div>
+    <div class="dim" style="margin:6px 0 2px;" id="avp-now">—</div>
+    <div style="margin:6px 0 6px; font-family:Consolas,monospace; font-size:12px; background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:8px; white-space:pre-wrap; max-height:120px; overflow-y:auto;" id="avp-shell">$ …</div>
+    <canvas id="avp-screen" width="704" height="1024" style="width:100%; max-width:704px; border:1px solid var(--border); border-radius:10px; background:#0d1117; display:block;"></canvas>
+  </div>
+
+  <!-- 光轴编码对照（AI-SF-02 光轴文件 × TC-2 三进制编码） -->
+  <div class="card" style="grid-column: 1 / -1;">
+    <h2>⭐ 光轴 GA89 测试文件 <span class="tag">余边填充保原图 · AI 读指令即可重绘</span></h2>
+    <p class="dim">测试图 832×1216（动漫人像）。v89 格式只吃<b>正方形且边长 2 的幂</b>（文件头只有 <code>sz</code> 一个字段），所以<b>不裁剪</b>——原图等比缩放到 700×1024，放进 1024² 画布，右侧与下方填灰 128，有效区 <b>38.70 dB</b>。填充区是纯色，四叉树一条 FILL 就覆盖，几乎不占体积。反直觉的一点：1:1 塞进 2048 画布虽然保住原像素，但四叉树最小块变成 8×8，PSNR 反而只有 24.79 dB；<b>缩到 1024 + 深度 10</b> 才是画质/体积的甜点。</p>
+    <div class="row" style="align-items:flex-start; gap:18px; flex-wrap:wrap;">
+      <figure style="margin:0;">
+        <img src="./demo/ga89-test-hq_decoded.png" style="width:240px; border:1px solid var(--border); border-radius:8px; display:block;" alt="GA89 解码还原（含灰色余边）">
+        <figcaption class="dim" style="text-align:center; margin-top:4px; font-size:12px;">GA89 解码 · 1024²·有效区 38.70 dB</figcaption>
+      </figure>
+      <figure style="margin:0;">
+        <img src="./demo/v35a-test-decoded.png" style="width:200px; border:1px solid var(--border); border-radius:8px; display:block;" alt="v35a 解码（完整 1:1）">
+        <figcaption class="dim" style="text-align:center; margin-top:4px; font-size:12px;">v35a(DCT) · 832×1216 完整 · 34.76 dB</figcaption>
+      </figure>
+      <div style="font-family:Consolas,monospace; font-size:12px; line-height:1.9; background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:10px 14px;">
+        <div><b style="color:#7ee787;">GA89 率失真</b>（同一张图）</div>
+        <div>　2048² 1:1　20.8 KB　24.79 dB</div>
+        <div>　1024² d8　47 KB　27.23 dB</div>
+        <div>　1024² d9　127 KB　31.19 dB</div>
+        <div>　<b style="color:#7ee787;">1024² d10　266 KB　38.70 dB</b></div>
+        <div>　v35a(DCT)　111 KB　34.76 dB</div>
+        <div style="margin-top:8px;"><a href="./demo/光轴测试.ga" download style="color:var(--accent2); font-weight:600;">⬇ 光轴测试.ga（单文件 271 KB，自带完整解码说明）</a></div>
+        <div class="dim" style="margin-top:6px; max-width:330px; font-family:'Segoe UI',sans-serif; font-size:11px; line-height:1.6;">
+          一个文件搞定：码流之后（第 272,590 字节起）追加了 5.2 KB UTF-8 说明——文件结构、五流含义、位流规则、颜色差分、YCbCr 转换、varint、<b>可运行伪代码</b>，以及"不要限制四叉树递归深度"的警告。标准解码器读完最后一条流即停，<b>已实测尾部说明不影响解码</b>（与原文件逐像素相同）；按说明从零实现的独立解码器还原 <b>38.68 dB</b>。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 三进制桌面系统 -->
+  <div class="card" style="grid-column: 1 / -1;">
+    <h2>⭐ 三进制桌面系统 <span class="tag">TC-2 DE · 窗口显存 + 事件端口 + 合成器</span></h2>
+    <p class="dim">统一池上的桌面：窗口 = 池内矩形显存，鼠标/键盘走 PIO 端口，合成器按窗口表把可见窗口贴入帧缓冲。1 trit = 1 像素（绿/暗/红）。点画面注入鼠标事件。</p>
+    <div class="row">
+      <button onclick="deskToggleWin0()" id="desk-w0" title="切换窗口 0 可见性">👁 窗口 0</button>
+      <button onclick="deskToggleWin1()" id="desk-w1" title="切换窗口 1 可见性">👁 窗口 1</button>
+      <button onclick="deskMouseRandom()" title="随机位置注入鼠标事件">🖱 随机点击</button>
+      <button onclick="deskClearDraw()" title="清空绘图板">🗑 清绘图板</button>
+      <span class="dim" id="desk-status">—</span>
+    </div>
+    <canvas id="desk-canvas" width="96" height="64" style="width:768px; height:512px; image-rendering:pixelated; border:1px solid var(--border); border-radius:8px; background:#0d1117; display:block; cursor:crosshair; margin-top:8px;"
+      onmousemove="deskMouseMove(event)" onmousedown="deskMouseDown(event)"></canvas>
+  </div>
+
+  <!-- 三进制桌面 1080P -->
+  <div class="card" style="grid-column: 1 / -1;">
+    <h2>⭐ 三进制桌面 · 1080P RGB27 <span class="tag">壁纸 + 双窗口 + 鼠标光标 · 704×1024 · 3¹⁵ 池</span></h2>
+    <p class="dim">RGB27 色深（每像素 9 trit，27 级×3 通道）与视频同规格。壁纸（样例解码帧量化到 RGB27）+ 双窗口（352×256，可切换可见性）+ 鼠标白十字光标 + 点击画白点。全部数据在 3¹⁵ 紧凑池上。</p>
+    <div class="row">
+      <button onclick="desk1080ToggleA()" id="desk1080-a" title="切换窗口 A 可见性">👁 窗口 A</button>
+      <button onclick="desk1080ToggleB()" id="desk1080-b" title="切换窗口 B 可见性">👁 窗口 B</button>
+      <button onclick="desk1080ToggleC()" id="desk1080-c" title="切换窗口 C 可见性">👁 窗口 C</button>
+      <button onclick="desk1080ToggleD()" id="desk1080-d" title="切换窗口 D 可见性">👁 窗口 D</button>
+      <button onclick="desk1080ToggleE()" id="desk1080-e" title="切换窗口 E 可见性">👁 窗口 E</button>
+      <button onclick="desk1080RandClick()" title="随机位置注入鼠标事件">🖱 随机点击</button>
+      <span class="dim" style="font-size:11px;">· 拖拽标题栏移动窗口 · 点击窗口 A 画白点 · 窗口 B 内绘图</span>
+      <span class="dim" id="desk1080-status">—</span>
+    </div>
+    <canvas id="desk1080-canvas" width="704" height="1024" style="width:100%; max-width:704px; border:1px solid var(--border); border-radius:10px; background:#0d1117; display:block; cursor:crosshair; margin-top:8px;"
+      onmousemove="desk1080Move(event)" onmousedown="desk1080Down(event)"></canvas>
+  </div>
+
+  <!-- 三进制歌曲 · VM 原生积分播放 -->
+  <div class="card" style="grid-column: 1 / -1;">
+    <h2>⭐ 三进制歌曲 ·《AI 爱》<span class="tag">整首歌 AT2 三进制 · 11,628,011 格 · 3¹⁵ 池 81% · 无损 1.37×</span></h2>
+    <p class="dim">147.7 秒立体声（48kHz · 709 万样本/声道）编成两条 AT2 三进制码流（DPCM + KValue 自适应算术编码，<b>逐样本无损</b>），整首装进单个 3¹⁵ 池。点播放<b>秒开</b>（解码缓存）；同时 TC-2 VM 在后台从 delta 码流真实执行 <b>127,609,356 步</b>重新积分整首歌（每样本 9 条指令 + "0=空"哨兵终止），算完自动与播放中的音频逐样本校验——证明你听到的就是这台计算机算出来的。</p>
+    <div class="row">
+      <button onclick="songPlay()" id="song-play">▶ 播放（秒开）</button>
+      <button onclick="songStop()">⏹ 停止</button>
+      <span class="dim" id="song-status">—</span>
+    </div>
+  </div>
+
+  <!-- TC-2 三态 CAM · 无地址派发（verify165/166） -->
+  <div class="card" style="grid-column: 1 / -1;">
+    <h2>TC-2 三态 CAM · 无地址派发 <span class="tag">内容寻址 · 0 = 通配 · 代码里没有目标地址</span></h2>
+    <p class="dim">传统计算机靠地址找数据；CAM 靠数据找数据。规则表驻在统一池里，每条 pattern 的每一位是 1 / T / 0，其中 <b style="color:#58a6ff;">0 = 通配（don't-care）</b>。机器码只做四件事：把键写进 CAM 的键端口 → 硬件（设备模型）在<b>同一节拍</b>并行比较所有规则 → 读 tag 端口 → <b>JMPR</b> 跳过去。跳转目标不是算出来的地址，而是内容匹配的副产物——派发器里没有一条指令提到 H1/H2/H3 的地址。下表中灰色 · 即通配位；命中多条时按表序（优先级）取第一条。</p>
+    <div class="row">
+      <input type="text" id="cam-key" placeholder="9 位键，如 111T11111" style="width:190px; font-family:Consolas,monospace; letter-spacing:2px;">
+      <button onclick="camGo()">⚡ 派发</button>
+      <button class="ghost" onclick="camRandom()">🎲 随机键</button>
+      <span class="dim">预置键：</span>
+      <button class="ghost" onclick="camPreset('111T11111')">111T·····</button>
+      <button class="ghost" onclick="camPreset('111011111')">1110·····</button>
+      <button class="ghost" onclick="camPreset('T00000000')">T00······</button>
+      <span class="dim" id="cam-status">—</span>
+    </div>
+    <div class="row" style="align-items:start; margin-top:8px;">
+      <div style="flex:1.2; min-width:360px;">
+        <div class="dim" style="margin-bottom:4px;">CAM 规则表（驻统一池 · 表序 = 优先级）</div>
+        <div id="cam-table" style="font-family:Consolas,monospace;"></div>
+      </div>
+      <div style="flex:1; min-width:320px;">
+        <div class="dim" style="margin-bottom:4px;">派发结果</div>
+        <div id="cam-out" style="font-size:13px; line-height:1.8;">—</div>
+        <div class="dim" style="margin:10px 0 4px;">机器码轨迹（最近 12 条）</div>
+        <div id="cam-trace" style="font-size:12px; line-height:1.55; max-height:190px; overflow-y:auto; font-family:Consolas,monospace; background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  平衡三进制 · 值域 -1/0/1 · 整数进制中信息密度最接近理论最优 e ≈ 2.718 · AI-SF-10 三进制模拟
+</div>
+
+<script type="module" src="./dist/ui/main.js"></script>
+<script type="module" src="./dist/ui/tc2Panel.js"></script>
+<script type="module" src="./dist/ui/typewriterPanel.js"></script>
+<script type="module" src="./dist/ui/rasterPanel.js"></script>
+<script type="module" src="./dist/ui/videoPanel.js"></script>
+<script type="module" src="./dist/ui/video1080Panel.js"></script>
+<script type="module" src="./dist/ui/tcv3Panel.js"></script>
+<script type="module" src="./dist/ui/avPlayerPanel.js?v=2"></script>
+<script type="module" src="./dist/ui/deskPanel.js"></script>
+<script type="module" src="./dist/ui/desk1080Panel.js?v=23"></script>
+<script type="module" src="./dist/ui/camPanel.js"></script>
+<script type="module" src="./dist/ui/fieldPanel.js"></script>
+<script type="module" src="./dist/ui/progPanel.js"></script>
+<script type="module" src="./dist/ui/tffPanel.js"></script>
+<script type="module" src="./dist/ui/imePanel.js"></script>
+<script type="module" src="./dist/ui/visualPanel.js"></script>
+<script type="module" src="./dist/ui/tc1Panel.js"></script>
+<script type="module" src="./dist/ui/modelPanel.js"></script>
+<script type="module" src="./dist/ui/guessPanel.js"></script>
+<script type="module" src="./dist/ui/searchPanel.js"></script>
+<script type="module" src="./dist/ui/imagePanel.js"></script>
+<script type="module" src="./dist/ui/photoPanel.js"></script>
+<script type="module" src="./dist/ui/calcPanel.js"></script>
+<script type="module" src="./dist/ui/songPanel.js?v=8"></script>
+</body>
+</html>

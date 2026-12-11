@@ -1,0 +1,35 @@
+{
+  "name": "{{REPO}}",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "A complete balanced-ternary computing stack: trit storage protocol, TC-2 ISA/VM, media codecs, ternary desktop",
+  "main": "index.html",
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "test": "node test-all.mjs all",
+    "test:quick": "node test-all.mjs quick",
+    "test:core": "node test-all.mjs core",
+    "test:vm": "node test-all.mjs vm",
+    "test:media": "node test-all.mjs media",
+    "test:desk": "node test-all.mjs desk"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.0"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "private": false,
+  "repository": {
+    "type": "git",
+    "url": "{{REPO_URL}}"
+  },
+  "keywords": [
+    "ternary",
+    "balanced-ternary",
+    "trit",
+    "storage",
+    "codec",
+    "virtual-machine",
+    "agent-memory"
+  ]
+}

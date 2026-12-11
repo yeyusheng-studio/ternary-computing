@@ -1,0 +1,23 @@
+node_modules/
+dist/
+*.log
+
+# 演示素材：真实素材不入库（体积 + 版权）
+demo/real.*
+demo/song.*
+demo/song_raw.pcm
+demo/_*.rgb
+demo/_*.pcm
+
+# 生成的中间产物
+demo/*.cache
+_tmp_*
+debug_*.txt
+_*_out.txt
+
+# 授权归档（私有）
+grants/
+grants-INDEX.md
+# 内部商业文档（不公开）
+**/business-*.md
+**/stage-plan.md
