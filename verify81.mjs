@@ -24,7 +24,7 @@ import { bestPerRowResidual, residualToPixels } from "./dist/core/tritLossy.js";
 import { buildModel, arithEncode, arithDecode } from "./dist/core/tritArith.js";
 import { tritsToBits } from "./dist/core/tritCodec.js";
 
-let pass = 0, fail = 0;
+let pass = 0, fail = 0, skipped = 0;
 function check(name, cond, detail = "") {
   if (cond) { pass++; console.log(`  ✅ ${name}${detail ? " " + detail : ""}`); }
   else { fail++; console.log(`  ❌ ${name}${detail ? " " + detail : ""}`); }
@@ -203,6 +203,10 @@ console.log("\n[2] 率失真：三进制YUV vs WebP（同 PSNR 比体积）");
   console.log(`  ${"q".padStart(4)} ${"PSNR".padStart(7)} ${"bit/px".padStart(8)}`);
   for (const p of webpPts) console.log(`  ${String(p.q).padStart(4)} ${p.psnr.toFixed(1).padStart(7)} ${p.bpp.toFixed(2).padStart(8)}`);
 
+  if (webpPts.length === 0) {
+    skipped++;
+    console.log("  ⚠️ 未检测到可用的 ffmpeg/libwebp，跳过 WebP 对比（环境能力缺失，不算失败）");
+  } else {
   // 同 PSNR 对比
   console.log("\n  ——— 同 PSNR 对比 ———");
   console.log(`  ${"PSNR".padStart(7)} ${"三YUV".padStart(8)} ${"WebP".padStart(8)} ${"三YUV/WebP".padStart(11)}`);
@@ -222,7 +226,8 @@ console.log("\n[2] 率失真：三进制YUV vs WebP（同 PSNR 比体积）");
   }
   console.log(`\n  三YUV/WebP: ${ratios.map((r) => r.toFixed(2) + "×").join(" ")}（verify80 三RGB/WebP: 3.41 2.53 2.02×）`);
   check("YCbCr 缩小差距（YUV版比值 < RGB版比值）", ratios[0] < 3.41 && ratios[1] < 2.53 && ratios[2] < 2.02, ratios.map((r) => r.toFixed(2)).join(" "));
+  }
 }
 
-console.log(`\n结果: ${pass} 通过, ${fail} 失败`);
+console.log(`\n结果: ${pass} 通过, ${fail} 失败${skipped ? `, ${skipped} 跳过（缺 ffmpeg/libwebp）` : ""}`);
 process.exit(fail === 0 ? 0 : 1);

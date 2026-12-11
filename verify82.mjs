@@ -18,7 +18,7 @@ import { photoToLossyYuv, lossyYuvToPhoto, rgbToYuv, chromaDownsample, chromaUps
 import { photoToLossy, quantizePx } from "./dist/core/tritLossy.js";
 import { tritsToBits } from "./dist/core/tritCodec.js";
 
-let pass = 0, fail = 0;
+let pass = 0, fail = 0, skipped = 0;
 function check(name, cond, detail = "") {
   if (cond) { pass++; console.log(`  ✅ ${name}${detail ? " " + detail : ""}`); }
   else { fail++; console.log(`  ❌ ${name}${detail ? " " + detail : ""}`); }
@@ -140,6 +140,10 @@ console.log("\n[2] 率失真：.tphoto-lossy2 vs WebP");
   console.log("  ——— WebP ———");
   for (const p of webpPts) console.log(`  ${String(p.q).padStart(4)} ${p.psnr.toFixed(1).padStart(7)} ${p.bpp.toFixed(2).padStart(8)}`);
 
+  if (webpPts.length === 0) {
+    skipped++;
+    console.log("  ⚠️ 未检测到可用的 ffmpeg/libwebp，跳过 WebP 对比（环境能力缺失，不算失败）");
+  } else {
   // 同 PSNR 对比（诚实：lossy2 因色度抽样 PSNR 上限 ~34dB，只比可达档）
   console.log("\n  ——— 同 PSNR 对比（.tphoto-lossy2 vs WebP，lossy2 可达区） ———");
   console.log(`  ${"PSNR".padStart(7)} ${"lossy2".padStart(8)} ${"WebP".padStart(8)} ${"比值".padStart(7)}`);
@@ -156,6 +160,7 @@ console.log("\n[2] 率失真：.tphoto-lossy2 vs WebP");
   // 低质量区（28~31dB）比值仍大 = 变换域差距待补（DCT 能量集中）
   check("34dB 档比值 < 2.02×（RGB 版 verify80，颜色空间收益）", ratios[2] < 2.02, `${ratios[2].toFixed(2)}×`);
   check("低质量区差距 = 变换域待补（31dB 比值 > 1.5）", ratios[1] > 1.5, `${ratios[1].toFixed(2)}×`);
+  }
 }
 
 // ---- [3] YUV 版 vs RGB 版 ----
@@ -190,5 +195,5 @@ console.log("\n[3] .tphoto-lossy2（YUV） vs .tphoto-lossy（RGB）");
   check("YUV 版 ≤ RGB 版（颜色空间收益）", bestYuv.bpp <= bestRgb.bpp * 0.95, `${(bestYuv.bpp / bestRgb.bpp).toFixed(2)}×`);
 }
 
-console.log(`\n结果: ${pass} 通过, ${fail} 失败`);
+console.log(`\n结果: ${pass} 通过, ${fail} 失败${skipped ? `, ${skipped} 跳过（缺 ffmpeg/libwebp）` : ""}`);
 process.exit(fail === 0 ? 0 : 1);
