@@ -4,7 +4,7 @@
 > 全部能力有 **217 个验证脚本**支撑，一条命令可复现。
 
 <p>
-  <img alt="CI" src="{{REPO_URL}}/actions/workflows/ci.yml/badge.svg">
+  <img alt="CI" src="https://github.com/yeyusheng-studio/ternary-computing/actions/workflows/ci.yml/badge.svg">
   <img alt="verify" src="https://img.shields.io/badge/verify-217%20files-brightgreen">
   <img alt="license" src="https://img.shields.io/badge/license-Source%20Available-orange">
   <img alt="language" src="https://img.shields.io/badge/TypeScript-100%25-blue">
@@ -196,7 +196,7 @@ demo/              演示素材（仅程序合成的，无版权风险）
 若你在研究或项目中使用了本项目的思路或代码，欢迎引用：
 
 > Ternary Computing: a complete balanced-ternary stack (storage protocol,
-> ISA/VM, media codecs, desktop). Source available at {{REPO_URL}}.
+> ISA/VM, media codecs, desktop). Source available at https://github.com/yeyusheng-studio/ternary-computing.
 
 本项目的能力与实现在公开记录中以本仓库的提交历史为准。
 如果你正在做相似方向（如 Agent 记忆的紧凑索引、三态存储协议），

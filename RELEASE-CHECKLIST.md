@@ -56,7 +56,7 @@
 
 - [ ] 记下**首个 commit 的 hash 与时间**（这是最硬的时间证据）
 - [ ] 若发布到 GitHub，确认 commit 时间戳为公开可见
-- [ ] 把仓库链接写进 `README.md` 的引用段落（替换 `{{REPO_URL}}`）
+- [ ] 把仓库链接写进 `README.md` 的引用段落（替换 `https://github.com/yeyusheng-studio/ternary-computing`）
 - [ ] 发布公告时**不要**点名任何人或项目（只讲自己的东西）
 - [ ] 保留发布前的原始目录（含 discussion-log / 交底书）作为**私档**，不要删除
 
