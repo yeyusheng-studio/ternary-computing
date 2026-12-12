@@ -10,12 +10,14 @@ on:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 40
+    name: Node ${{ matrix.node-version }} · ${{ matrix.group }}
 
     strategy:
       fail-fast: false
       matrix:
-        node-version: [18.x, 20.x]
+        node-version: [20.x, 22.x]
+        group: [core1, core2, rest]
 
     steps:
       - uses: actions/checkout@v4
@@ -32,18 +34,9 @@ jobs:
       - name: Build (TypeScript)
         run: npm run build
 
-      - name: Core verifications
-        run: node test-all.mjs core
-
-      - name: VM & runner verifications
-        run: node test-all.mjs vm
-
-      - name: Desk & memory verifications
-        run: node test-all.mjs desk
-
-      - name: Media verifications
-        run: node test-all.mjs media
+      - name: Verifications (${{ matrix.group }})
+        run: node test-all.mjs ${{ matrix.group }}
 
       - name: Summary
         if: always()
-        run: echo "验证中的 KNOWN 项为设计上的反证（见 README），不计入失败。"
+        run: echo "KNOWN 项为设计上的反证（见 README），不计入失败。"

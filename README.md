@@ -32,7 +32,7 @@
 ## 快速开始
 
 ```bash
-# 需要 Node.js ≥ 18
+# 需要 Node.js ≥ 20
 npm install
 npm run build      # 编译 TypeScript → dist/
 

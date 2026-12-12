@@ -35,5 +35,8 @@
   ],
   "dependencies": {
     "opentype.js": "^2.0.0"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

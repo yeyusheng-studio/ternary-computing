@@ -32,12 +32,17 @@ const GROUPS = {
   slow: [191, 213, 216, 215, 189, 190, 209, 192, 194],
 };
 
+/* CI 并行分片：按索引交替，重项自然分散到两组 */
+GROUPS.core1 = GROUPS.core.filter((_, i) => i % 2 === 0);
+GROUPS.core2 = GROUPS.core.filter((_, i) => i % 2 === 1);
+GROUPS.rest = [...new Set([...GROUPS.vm, ...GROUPS.media, ...GROUPS.desk])];
+
 /* ---------- 已知反证：这些验证包含「设计上的失败断言」，用于记录已知边界 ----------
  * 它们会失败，但失败本身是项目结论的一部分（"反例保留"方法论）。
  * 例：verify92 断言「真实照片应反超 PNG」，实测落后 24.9% —— 这正是当年记录的边界。
  */
 /* 单项超时覆盖：verify97 双跑 lzh2d+arith，Node 18 上接近/超过 5 分钟 */
-const TIMEOUT_MS = { 97: 600000 };
+const TIMEOUT_MS = { 94: 600000, 95: 600000, 97: 600000 };
 
 const KNOWN_REFUTATIONS = new Set([
   6,   // Hopfield 容量边界（早期稠密场）
@@ -93,7 +98,7 @@ if (mode === "all") {
 } else if (GROUPS[mode]) {
   list = filesFor(GROUPS[mode]);
 } else {
-  console.error(`未知分组: ${mode}（可选 all/core/vm/media/desk/quick）`);
+  console.error(`未知分组: ${mode}（可选 all/core/core1/core2/rest/vm/media/desk/quick）`);
   process.exit(1);
 }
 
