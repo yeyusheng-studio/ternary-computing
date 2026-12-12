@@ -18,6 +18,8 @@ import { photoToLossyYuv, lossyYuvToPhoto, rgbToYuv, chromaDownsample, chromaUps
 import { photoToLossy, quantizePx } from "./dist/core/tritLossy.js";
 import { tritsToBits } from "./dist/core/tritCodec.js";
 
+fs.mkdirSync(path.resolve("_tmp_out"), { recursive: true });
+
 let pass = 0, fail = 0, skipped = 0;
 function check(name, cond, detail = "") {
   if (cond) { pass++; console.log(`  ✅ ${name}${detail ? " " + detail : ""}`); }

@@ -25,6 +25,8 @@ import { PNG } from "pngjs";
 import { photoToLossyPrg, lossyPrgToPhoto, inspectLossyPrg } from "./dist/core/tritLossyPrg.js";
 import { tritsToBits } from "./dist/core/tritCodec.js";
 
+fs.mkdirSync(path.resolve("_tmp_out"), { recursive: true });
+
 let pass = 0, fail = 0;
 function check(name, cond, detail = "") {
   if (cond) { pass++; console.log(`  ✅ ${name}${detail ? " " + detail : ""}`); }
