@@ -43,9 +43,71 @@ for (let k = 0; k < NB; k++)
 const WIN_FN = new Float64Array(WIN);
 for (let n = 0; n < WIN; n++) WIN_FN[n] = Math.sin((Math.PI / WIN) * (n + 0.5));
 
+/* ================= v3：长短窗切换（verify218/219） =================
+ * 长窗 N=256（512 窗），短窗 Ns=64（128 窗），每短帧 4 个短块。
+ * 帧 hop 恒为 NB=256；短帧 4×64 系数 = 256，系数率不变。
+ * 过渡窗按 AAC 比例，verify219 已证 TDAC 精确（N=16/4 与 256/64 均 1e-13）。
+ */
+export const MDCT_NS = 64;
+const WINS = 2 * MDCT_NS;                 // 128
+const NSHORT = 4;
+const SHORT_START = (WIN - (NSHORT * MDCT_NS + MDCT_NS)) / 2;  // 96
+const SHORT_END = SHORT_START + NSHORT * MDCT_NS + MDCT_NS;     // 416
+const SHORT_FLAT_END = SHORT_END - MDCT_NS;                     // 352
+
+const WIN_SHORT = new Float64Array(WINS);
+for (let n = 0; n < WINS; n++) WIN_SHORT[n] = Math.sin((Math.PI / WINS) * (n + 0.5));
+
+const WIN_START = new Float64Array(WIN);
+for (let n = 0; n < WIN; n++) {
+  if (n < NB) WIN_START[n] = WIN_FN[n];
+  else if (n < SHORT_FLAT_END) WIN_START[n] = 1;
+  else if (n < SHORT_END) WIN_START[n] = WIN_SHORT[MDCT_NS + (n - SHORT_FLAT_END)];
+  else WIN_START[n] = 0;
+}
+const WIN_STOP = new Float64Array(WIN);
+for (let n = 0; n < WIN; n++) {
+  if (n < SHORT_START) WIN_STOP[n] = 0;
+  else if (n < SHORT_START + MDCT_NS) WIN_STOP[n] = WIN_SHORT[n - SHORT_START];
+  else if (n < NB) WIN_STOP[n] = 1;
+  else WIN_STOP[n] = WIN_FN[n];
+}
+
+/* 短块余弦表 + 短带边界（16 带覆盖 64 系数） */
+const COS_S = new Float64Array(WINS * MDCT_NS);
+for (let k = 0; k < MDCT_NS; k++)
+  for (let n = 0; n < WINS; n++)
+    COS_S[k * WINS + n] = Math.cos((Math.PI / MDCT_NS) * (n + MDCT_NS / 2 + 0.5) * (k + 0.5));
+
+const BAND_EDGES_S = [0, 1, 2, 4, 7, 11, 16, 21, 27, 33, 39, 45, 51, 56, 59, 62, 64];
+const bandOfShort = new Int32Array(MDCT_NS);
+for (let b = 0; b < NBANDS; b++)
+  for (let k = BAND_EDGES_S[b]; k < BAND_EDGES_S[b + 1]; k++) bandOfShort[k] = b;
+
+function mdctShort(block: Float64Array, out: Float64Array): void {
+  for (let n = 0; n < WINS; n++) block[n] *= WIN_SHORT[n];
+  for (let k = 0; k < MDCT_NS; k++) {
+    let s = 0;
+    const base = k * WINS;
+    for (let n = 0; n < WINS; n++) s += block[n] * COS_S[base + n];
+    out[k] = s;
+  }
+}
+function imdctShort(X: Float64Array, out: Float64Array): void {
+  for (let n = 0; n < WINS; n++) {
+    let s = 0;
+    for (let k = 0; k < MDCT_NS; k++) s += X[k] * COS_S[k * WINS + n];
+    out[n] = (s * 2 / MDCT_NS) * WIN_SHORT[n];
+  }
+}
+
 /** MDCT：窗样本（512，边界外按零）→ 256 系数 */
 export function mdctFrame(winSamples: Float64Array, out: Float64Array): void {
-  for (let n = 0; n < WIN; n++) winSamples[n] *= WIN_FN[n];   // 就地加窗
+  mdctFrameWin(winSamples, out, WIN_FN);
+}
+/** MDCT + 任意窗（v3 过渡窗用） */
+export function mdctFrameWin(winSamples: Float64Array, out: Float64Array, win: Float64Array): void {
+  for (let n = 0; n < WIN; n++) winSamples[n] *= win[n];   // 就地加窗
   for (let k = 0; k < NB; k++) {
     let s = 0;
     const base = k * WIN;
@@ -55,10 +117,14 @@ export function mdctFrame(winSamples: Float64Array, out: Float64Array): void {
 }
 /** IMDCT：256 系数 → 512 加窗样本（调用方做交叠相加）。尺度 2/N——探针实测 1/N 差一半 */
 export function imdctFrame(X: Float64Array, out: Float64Array): void {
+  imdctFrameWin(X, out, WIN_FN);
+}
+/** IMDCT + 任意窗（v3 过渡窗用） */
+export function imdctFrameWin(X: Float64Array, out: Float64Array, win: Float64Array): void {
   for (let n = 0; n < WIN; n++) {
     let s = 0;
     for (let k = 0; k < NB; k++) s += X[k] * COS[k * WIN + n];
-    out[n] = ((s * 2) / NB) * WIN_FN[n];
+    out[n] = ((s * 2) / NB) * win[n];
   }
 }
 
@@ -181,9 +247,12 @@ export interface Audio3Opts {
   alloc?: "smr" | "wf";
   /** 注水总比特预算（不填则沿用旧法总比特，便于同码率对比） */
   budgetBits?: number;
+  /** true = v3 长短窗切换（默认 false，保持 v2 兼容） */
+  windows?: boolean;
 }
 
 export function encodeAudio3(pcm: Int16Array, sampleRate: number, opts: Audio3Opts = {}): EncodedAudio3 {
+  if (opts.windows) return encodeAudio3V3(pcm, sampleRate, opts);
   const t0 = performance.now();
   const n = pcm.length;
   const F = Math.ceil(n / NB);            // 输出块数
@@ -280,8 +349,266 @@ export function encodeAudio3(pcm: Int16Array, sampleRate: number, opts: Audio3Op
   };
 }
 
+/* ================= v3 编码：长短窗切换 ================= */
+
+export interface EncodedAudio3V3 extends EncodedAudio3 {
+  /** 每帧窗类型：0=LONG 1=START 2=SHORT 3=STOP */
+  windowTypes: number[];
+}
+
+export function encodeAudio3V3(pcm: Int16Array, sampleRate: number, opts: Audio3Opts = {}): EncodedAudio3V3 {
+  const t0 = performance.now();
+  const n = pcm.length;
+  const F = Math.ceil(n / NB);
+  const frames = F + 1;
+  const winSamples = new Float64Array(WIN);
+  const X = new Float64Array(NB);
+
+  /* 第一遍：长窗 MDCT（供带能量/攻击检测） */
+  const coefs = new Float32Array(frames * NB);
+  const bandE = new Float64Array(NBANDS);
+  const attack = new Array<boolean>(frames).fill(false);
+  const boostArr = new Int32Array(frames);
+  let prevPeak = 0, prevHf = 0;
+  for (let f = 0; f < frames; f++) {
+    const base = f * NB - NB;
+    for (let j = 0; j < WIN; j++) {
+      const idx = base + j;
+      winSamples[j] = idx >= 0 && idx < n ? pcm[idx] : 0;
+    }
+    mdctFrame(winSamples, X);
+    const off = f * NB;
+    let peak = 0, hf = 0, total = 0;
+    for (let k = 0; k < NB; k++) {
+      coefs[off + k] = X[k];
+      const e = X[k] * X[k];
+      total += e;
+      bandE[bandOf[k]] += e;
+      peak = Math.max(peak, Math.abs(X[k]));
+      if (k >= 62) hf += e;                     // 高频带（≈2.9kHz 以上）能量
+    }
+    boostArr[f] = f > 0 && peak > prevPeak * 3 ? 2 : 0;
+    // 攻击检测（两路，宁少勿滥）：
+    // ① 峰值跳变 ≥5×（强瞬态）
+    // ② 高频能量突增 ≥20× 且高频占该帧 ≥20%（宽带脉冲/敲击，排除纯音窗口对齐抖动）
+    const hfAttack = f > 0 && hf > prevHf * 20 && hf > 1e5 && hf > total * 0.2;
+    attack[f] = (f > 0 && peak > prevPeak * 5) || hfAttack;
+    prevPeak = peak;
+    prevHf = hf;
+  }
+  for (let b = 0; b < NBANDS; b++) bandE[b] = 10 * Math.log10(Math.max(bandE[b] / frames, 1e-30));
+  let top = -Infinity;
+  for (let b = 0; b < NBANDS; b++) top = Math.max(top, bandE[b]);
+  for (let b = 0; b < NBANDS; b++) bandE[b] -= top;
+  const bitsSmr = allocateBitsSmr(bandE);
+  const bitsB = opts.alloc === "smr" ? bitsSmr : allocateBitsWf(
+    bandE, sampleRate,
+    opts.budgetBits ?? Math.round(bitsSmr.reduce((s, b, i) => s + b * (BAND_EDGES[i + 1] - BAND_EDGES[i]), 0) * 0.88)
+  );
+
+  /* 窗类型序列：攻击帧前后各扩 1 帧，短段两端插 START/STOP */
+  const short = new Array<boolean>(frames).fill(false);
+  for (let f = 0; f < frames; f++) {
+    if (!attack[f]) continue;
+    for (let d = -1; d <= 1; d++) {
+      const g = f + d;
+      if (g >= 0 && g < frames) short[g] = true;
+    }
+  }
+  const types = new Array<number>(frames).fill(0);
+  for (let f = 0; f < frames; f++) {
+    if (!short[f]) continue;
+    let a = f;
+    while (f + 1 < frames && short[f + 1]) f++;
+    const b = f;
+    if (a > 0 && types[a - 1] === 0) types[a - 1] = 1;
+    for (let i = a; i <= b; i++) types[i] = 2;
+    if (b + 1 < frames && types[b + 1] === 0) types[b + 1] = 3;
+  }
+  // STOP 后紧接 START：中间没有 LONG，合并成一个短段
+  for (let i = 0; i + 1 < frames; i++) {
+    if (types[i] === 3 && types[i + 1] === 1) { types[i] = 2; types[i + 1] = 2; }
+  }
+
+  /* 第二遍：按类型编码 */
+  const { km, dm } = makeKModels();
+  const w = new BitACWriter();
+  for (let b = 0; b < NBANDS; b++) encKValue(w, km, dm, zigzag(bitsB[b]));
+  let energy = 0, err = 0;
+  let drnd = 123456789;
+  const dith = () => { drnd = (drnd * 1103515245 + 12345) & 0x7fffffff; return drnd / 0x7fffffff - 0.5; };
+  const E0b = new Int32Array(NBANDS);
+  const E0s = new Int32Array(NSHORT * NBANDS);
+  const frameCoef = new Float64Array(NB);
+  const block = new Float64Array(WINS);
+
+  for (let f = 0; f < frames; f++) {
+    const type = types[f];
+    encKValue(w, km, dm, type);
+    const base = f * NB - NB;
+    for (let j = 0; j < WIN; j++) {
+      const idx = base + j;
+      winSamples[j] = idx >= 0 && idx < n ? pcm[idx] : 0;
+    }
+
+    if (type === 2) {
+      /* 短帧：4×64 系数 */
+      frameCoef.fill(0);
+      for (let i = 0; i < NSHORT; i++) {
+        for (let j = 0; j < WINS; j++) block[j] = winSamples[SHORT_START + i * MDCT_NS + j];
+        const c = new Float64Array(MDCT_NS);
+        mdctShort(block, c);
+        for (let k = 0; k < MDCT_NS; k++) frameCoef[i * MDCT_NS + k] = c[k];
+      }
+      encKValue(w, km, dm, 2);   // short 帧固定 +2bit：瞬态帧值得多给，帧数少
+      E0s.fill(0);
+      for (let i = 0; i < NSHORT; i++) {
+        for (let k = 0; k < MDCT_NS; k++) {
+          const b = bandOfShort[k];
+          const v = Math.ceil(Math.log2(Math.abs(frameCoef[i * MDCT_NS + k]) + 1e-9));
+          E0s[i * NBANDS + b] = Math.max(E0s[i * NBANDS + b], v);
+        }
+      }
+      for (let i = 0; i < NSHORT; i++)
+        for (let b = 0; b < NBANDS; b++) encKValue(w, km, dm, E0s[i * NBANDS + b]);
+      for (let i = 0; i < NSHORT; i++) {
+        for (let k = 0; k < MDCT_NS; k++) {
+          const b = bandOfShort[k];
+          const bits = Math.min(14, bitsB[b] + 2);
+          const e0 = E0s[i * NBANDS + b];
+          const step = bits === 0 ? Infinity : Math.pow(2, e0 - bits);
+          const xr = frameCoef[i * MDCT_NS + k];
+          const q = bits === 0 ? 0 : Math.round(xr / step + dith() * 0.5);
+          const xq = q * (bits === 0 ? 0 : step);
+          energy += xr * xr; err += (xr - xq) * (xr - xq);
+          encKValue(w, km, dm, zigzag(q));
+        }
+      }
+      continue;
+    }
+
+    /* 长/起/停：长窗 MDCT */
+    if (type === 0) {
+      for (let k = 0; k < NB; k++) frameCoef[k] = coefs[f * NB + k];
+    } else {
+      mdctFrameWin(winSamples, frameCoef, type === 1 ? WIN_START : WIN_STOP);
+    }
+    const boost = boostArr[f];
+    encKValue(w, km, dm, boost);
+    E0b.fill(0);
+    for (let k = 0; k < NB; k++) {
+      const b = bandOf[k];
+      if (bitsB[b] === 0) continue;
+      E0b[b] = Math.max(E0b[b], Math.ceil(Math.log2(Math.abs(frameCoef[k]) + 1e-9)));
+    }
+    for (let b = 0; b < NBANDS; b++) encKValue(w, km, dm, E0b[b]);
+    for (let k = 0; k < NB; k++) {
+      const b = bandOf[k];
+      const bits = Math.min(14, bitsB[b] + boost);
+      const step = bits === 0 ? Infinity : Math.pow(2, E0b[b] - bits);
+      const xr = frameCoef[k];
+      const q = bits === 0 ? 0 : Math.round(xr / step + dith() * 0.5);
+      const xq = q * (bits === 0 ? 0 : step);
+      energy += xr * xr; err += (xr - xq) * (xr - xq);
+      encKValue(w, km, dm, zigzag(q));
+    }
+  }
+
+  const header = [
+    AT3_MAGIC,
+    toBalancedTernary(3).padStart(9, "0"),
+    toBalancedTernary(srCode(sampleRate)).padStart(9, "0"),
+    toBalancedTernary(n % 9842).padStart(9, "0"),
+    toBalancedTernary(Math.floor(n / 9842)).padStart(9, "0"),
+  ];
+  const stream = header.concat(bitsToCells(w.finish()));
+  const codedTrits = (stream.length - 5) * 9;
+  return {
+    sampleRate, numSamples: n, stream,
+    cells: stream.length,
+    rawBits: 16 * n,
+    ratio: (16 * n) / (codedTrits * Math.log2(3)),
+    kbps: (codedTrits * Math.log2(3)) / (n / sampleRate) / 1000,
+    snrDb: 10 * Math.log10(energy / Math.max(err, 1e-30)),
+    bitsPerBand: bitsB,
+    encodeMs: performance.now() - t0,
+    windowTypes: types,
+  };
+}
+
+function decodeAudio3V3(stream: string[]): Int16Array {
+  const sampleRate = srFromCode(fromBalancedTernary(stream[2]));
+  const n = fromBalancedTernary(stream[3]) + 9842 * fromBalancedTernary(stream[4]);
+  const payload = stream.slice(5);
+  const bits = cellsToBits(payload, payload.length * 99);
+  const r = new BitACReader(bitsToBytes(bits));
+  const { km, dm } = makeKModels();
+
+  const bitsB: number[] = [];
+  for (let b = 0; b < NBANDS; b++) bitsB.push(unzigzag(decKValue(r, km, dm)));
+
+  const F = Math.ceil(n / NB);
+  const frames = F + 1;
+  const out = new Int16Array(n);
+  const X = new Float64Array(NB);
+  const buf = new Float64Array(WIN);
+  const tail = new Float64Array(NB);
+  const E0b = new Int32Array(NBANDS);
+  const E0s = new Int32Array(NSHORT * NBANDS);
+  const tmpShort = new Float64Array(WINS);
+
+  for (let f = 0; f < frames; f++) {
+    const type = decKValue(r, km, dm);
+    const boost = decKValue(r, km, dm);
+    if (type === 2) {
+      for (let i = 0; i < NSHORT; i++)
+        for (let b = 0; b < NBANDS; b++) E0s[i * NBANDS + b] = decKValue(r, km, dm);
+      const Xs = new Float64Array(NSHORT * MDCT_NS);
+      for (let i = 0; i < NSHORT; i++) {
+        for (let k = 0; k < MDCT_NS; k++) {
+          const q = unzigzag(decKValue(r, km, dm));
+          const b = bandOfShort[k];
+          const bits = Math.min(14, bitsB[b] + boost);
+          Xs[i * MDCT_NS + k] = bits === 0 ? 0 : q * Math.pow(2, E0s[i * NBANDS + b] - bits);
+        }
+      }
+      buf.fill(0);
+      for (let i = 0; i < NSHORT; i++) {
+        imdctShort(Xs.subarray(i * MDCT_NS, (i + 1) * MDCT_NS), tmpShort);
+        for (let j = 0; j < WINS; j++) buf[SHORT_START + i * MDCT_NS + j] += tmpShort[j];
+      }
+    } else {
+      for (let b = 0; b < NBANDS; b++) E0b[b] = decKValue(r, km, dm);
+      for (let k = 0; k < NB; k++) {
+        const q = unzigzag(decKValue(r, km, dm));
+        const b = bandOf[k];
+        const bits = Math.min(14, bitsB[b] + boost);
+        X[k] = bits === 0 ? 0 : q * Math.pow(2, E0b[b] - bits);
+      }
+      imdctFrameWin(X, buf, type === 1 ? WIN_START : type === 3 ? WIN_STOP : WIN_FN);
+    }
+    if (f > 0) {
+      const base = (f - 1) * NB;
+      for (let i = 0; i < NB; i++) {
+        const m = base + i;
+        if (m < n) out[m] = Math.max(-32768, Math.min(32767, Math.round(tail[i] + buf[i])));
+      }
+    }
+    for (let i = 0; i < NB; i++) tail[i] = buf[NB + i];
+  }
+  const fade = Math.min(240, n >> 1);
+  for (let i = 0; i < fade; i++) {
+    out[i] = Math.round(out[i] * i / fade);
+    out[n - 1 - i] = Math.round(out[n - 1 - i] * i / fade);
+  }
+  void sampleRate;
+  return out;
+}
+
 export function decodeAudio3(stream: string[]): Int16Array {
   if (stream[0] !== AT3_MAGIC) throw new Error(`AT3 magic 不符: ${stream[0]}（版本 ${fromBalancedTernary(stream[1])}）`);
+  const version = fromBalancedTernary(stream[1]);
+  if (version === 3) return decodeAudio3V3(stream);
   const sampleRate = srFromCode(fromBalancedTernary(stream[2]));
   const n = fromBalancedTernary(stream[3]) + 9842 * fromBalancedTernary(stream[4]);
   const payload = stream.slice(5);
