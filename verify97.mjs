@@ -96,6 +96,14 @@ const DATASETS = [
   { name: "真实照片", px: photo, kind: "photo" },
 ];
 
+// 缓存：同一图/尺寸的 auto 编码只跑一次（auto 内部双跑 lzh2d+arith，重复调用最贵）
+const AUTO_CACHE = new Map();
+function autoCached(ds, px, W, H) {
+  const k = `${ds.name}:${W}x${H}`;
+  if (!AUTO_CACHE.has(k)) AUTO_CACHE.set(k, photoToPhotoAuto(px, W, H));
+  return AUTO_CACHE.get(k);
+}
+
 console.log("== 场景级自适应决策层（.tphoto-auto 双跑取 min）==");
 
 // [1] round-trip 无损 + 路径标记
@@ -108,7 +116,7 @@ console.log("\n[1] 三图 × 两尺寸 round-trip 无损 + 自动路径");
         if (S === 1024) { px = ds.px.px; W = ds.px.W; H = ds.px.H; }
         else { W = S; H = S; px = cropCenter(ds.px.px, ds.px.W, ds.px.H, S); }
       } else { W = S; H = S; px = ds.px(S, S); }
-      const file = photoToPhotoAuto(px, W, H);
+      const file = autoCached(ds, px, W, H);
       const pLine = file.split("\n").find((l) => l.startsWith("P "));
       const path = pLine.trim().slice(2);
       const { pixels } = photoAutoToPhoto(file);
@@ -135,7 +143,7 @@ console.log("\n[2] 自动选择 bpp = min(lzh2d, arith)");
       const lzBpp = packBits(extractStream(photoToLzHuff2D(px, W, H))) / N;
       const arFile = photoToPhotoArith(px, W, H);
       const arBpp = packBits(extractStream(arFile)) / N;
-      const autoFile = photoToPhotoAuto(px, W, H);
+      const autoFile = autoCached(ds, px, W, H);
       const autoBpp = packBits(extractStream(autoFile)) / N;
       const expectMin = Math.min(lzBpp, arBpp);
       const pLine = autoFile.split("\n").find((l) => l.startsWith("P "));
@@ -160,7 +168,7 @@ console.log("\n[3] 全景最优路径（自动应选到各图最优）");
   for (const exp of expectations) {
     const ds = DATASETS.find((d) => d.name === exp.name);
     const { px, W, H } = ds.kind === "photo" ? { px: ds.px.px, W: ds.px.W, H: ds.px.H } : { px: ds.px(512, 512), W: 512, H: 512 };
-    const file = photoToPhotoAuto(px, W, H);
+    const file = autoCached(ds, px, W, H);
     const pLine = file.split("\n").find((l) => l.startsWith("P "));
     const path = pLine.trim().slice(2);
     check(`${exp.name}: 自动选 ${exp.want}`, path === exp.want, `got ${path}`);
@@ -178,7 +186,7 @@ console.log("\n[4] 自动决策 vs PNG（全景）");
         else { W = S; H = S; px = cropCenter(ds.px.px, ds.px.W, ds.px.H, S); }
       } else { W = S; H = S; px = ds.px(S, S); }
       const pngBpp = pngBaseline(px, W, H);
-      const autoFile = photoToPhotoAuto(px, W, H);
+      const autoFile = autoCached(ds, px, W, H);
       const autoBpp = packBits(extractStream(autoFile)) / (W * H);
       const pLine = autoFile.split("\n").find((l) => l.startsWith("P "));
       console.log(`  ${ds.name} ${W}×${H}: auto ${autoBpp.toFixed(3)} bpp = ${(autoBpp / pngBpp).toFixed(3)}× (${pLine.trim().slice(2)})`);

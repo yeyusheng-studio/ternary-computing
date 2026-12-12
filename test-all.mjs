@@ -36,6 +36,9 @@ const GROUPS = {
  * 它们会失败，但失败本身是项目结论的一部分（"反例保留"方法论）。
  * 例：verify92 断言「真实照片应反超 PNG」，实测落后 24.9% —— 这正是当年记录的边界。
  */
+/* 单项超时覆盖：verify97 双跑 lzh2d+arith，Node 18 上接近/超过 5 分钟 */
+const TIMEOUT_MS = { 97: 600000 };
+
 const KNOWN_REFUTATIONS = new Set([
   6,   // Hopfield 容量边界（早期稠密场）
   9,   // 0 位保护未显著改善
@@ -117,7 +120,7 @@ for (let i = 0; i < list.length; i++) {
   }
   const t0 = Date.now();
   const r = spawnSync(process.execPath, ["--max-old-space-size=6144", f], {
-    encoding: "utf8", timeout: 300000,
+    encoding: "utf8", timeout: TIMEOUT_MS[n] ?? 300000,
   });
   const ms = Date.now() - t0;
   if (r.status === 0) {
