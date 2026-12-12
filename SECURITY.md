@@ -13,12 +13,13 @@
 
 ### 首选渠道
 
-1. **GitHub 私密报告**（推荐）
-   仓库 → Security 标签 → "Report a vulnerability"
-   （如仓库启用了 Private vulnerability reporting）
+**GitHub 私密报告**（已启用）
 
-2. **邮件**：________________________（请填入安全专用邮箱）
-   邮件主题建议：`[SECURITY] 简短描述`
+仓库 → **Security** 标签 → **Report a vulnerability**
+
+或直接打开：<https://github.com/yeyusheng-studio/ternary-computing/security/advisories/new>
+
+如无法使用 GitHub，可在仓库开一个**不含漏洞细节**的 issue，请求维护者私下联系。
 
 ### 报告内容
 
