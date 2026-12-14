@@ -85,7 +85,18 @@ const COMP_LINES = [
   "CMP R2, R3",
   "JN COPY",
   "JP COPY",
-  "JMP SKIP",           // 全部相同 → 跳过
+  "JMP DUP",
+  "DUP:",
+  "LOAD R2, [906]",
+  "CMP R2, 0",
+  "JZ SKIP",
+  "LOAD R2, [907]",
+  "ADD R2, 1",
+  "STORE [907], R2",
+  "LOAD R3, [906]",
+  "CMP R2, R3",
+  "JZ SKIP",
+  "JMP COPY",
   "FIRST:",
   "MOV R3, 0",
   "STORE [903], R3",
@@ -184,7 +195,7 @@ function recordsOf(lines) {
 }
 
 /* ---------------- 压缩器 ---------------- */
-function compact(records) {
+function compact(records, target = 0) {
   const pool = new TernaryFlatStore(12);
   for (let i = 0; i < COMP.words.length; i++) pool.raw.writeRawAt(i, COMP.words[i]);
   for (let i = 0; i < records.length; i++) pool.raw.writeRawAt(4000 + i, w9(records[i]));
@@ -192,6 +203,8 @@ function compact(records) {
   pool.raw.writeRawAt(902, w9(recCount));
   pool.raw.writeRawAt(903, w9(1));
   pool.raw.writeRawAt(904, w9(0));
+  pool.raw.writeRawAt(906, w9(target));
+  pool.raw.writeRawAt(907, w9(0));
   const vm = new TernaryMachineFast({ fs: pool, progStart: 0, progSize: COMP.words.length, dataStart: 0 });
   let steps = 0;
   while (vm.stateSnap.running && steps < 2_000_000) { if (!vm.step().ok) break; steps++; }
@@ -276,6 +289,33 @@ const selfComp = compact(selfRecs);
 const selfAsm = assembleRecords(selfComp.outRecs);
 check("自检：汇编器自身记录无重复", selfComp.outRecCount === selfRecs.length / 6, `${selfComp.outRecCount}/${selfRecs.length / 6}`);
 check("自检：重汇编仍等于自身机器码", JSON.stringify(selfAsm.out) === JSON.stringify(ASM2.words.map(num)), `${selfAsm.outInstr}/${ASM2.insts.length}`);
+
+/* ---------------- 多候选：循环外去重 vs 循环内去重 ---------------- */
+const MULTI = [
+  "MOV R0, 3",
+  "MOV R1, 7",
+  "MOV R1, 7",
+  "LOOP:",
+  "LOAD R2, [100]",
+  "LOAD R2, [100]",
+  "SUB R0, 1",
+  "CMP R0, 0",
+  "JZ END",
+  "JMP LOOP",
+  "END:",
+  "STORE [102], R0",
+  "HALT",
+];
+const mr = recordsOf(MULTI);
+const cand1 = compact(mr, 1);   // 删循环外重复
+const cand2 = compact(mr, 2);   // 删循环内重复
+const asm1 = assembleRecords(cand1.outRecs);
+const asm2 = assembleRecords(cand2.outRecs);
+const run1 = runWords(asm1.out);
+const run2 = runWords(asm2.out);
+check("多候选 K=1（循环外去重）执行正确", run1.r0 === 0 && run1.halt === "halt", "steps=" + run1.steps);
+check("多候选 K=2（循环内去重）执行正确", run2.r0 === 0 && run2.halt === "halt", "steps=" + run2.steps);
+check("多候选选优：循环内去重步数更少", run2.steps < run1.steps, run1.steps + " → " + run2.steps);
 
 console.log(`\n结果: ${pass} 通过, ${fail} 失败`);
 console.log("  第二阶：TC-2 去重记录 → TC-2 标签重汇编 → 跳转偏移自动重算，测试裁判保留。");
